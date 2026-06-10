@@ -1,0 +1,28 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+logs/
+*.pfx
+
+# Entity Framework migrations generadas localmente
+# (las subimos al repo para que Render las corra en startup)
+
+# ASP.NET
+appsettings.*.local.json
+
+# Vite / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+
+# Secrets
+*.pem
+*.key
+.env
+
+# OS
+.DS_Store
+Thumbs.db

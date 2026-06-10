@@ -1,0 +1,72 @@
+# render.yaml — Infrastructure as Code para Render.com
+# Documentación: https://render.com/docs/render-yaml-reference
+
+services:
+  # ── API (Web Service con Docker) ─────────────────────────────────────────────
+  - type: web
+    name: ventaropa-api
+    env: docker
+    dockerfilePath: Dockerfile   # Dockerfile en la raíz del repo
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+
+      # Neon PostgreSQL — pega aquí el connection string de Neon
+      # Formato: postgresql://user:pass@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+      - key: ConnectionStrings__DefaultConnection
+        sync: false              # se configura manualmente en el dashboard de Render
+
+      # Redis opcional (Upstash free tier recomendado)
+      # Si no lo configuras, el sistema usa cache en memoria
+      - key: ConnectionStrings__Redis
+        sync: false
+
+      # JWT — Render puede generar un valor aleatorio seguro automáticamente
+      - key: Jwt__SecretKey
+        generateValue: true
+
+      # CORS — URL del frontend desplegado en Render
+      # Ejemplo: https://ventaropa-frontend.onrender.com
+      - key: AllowedOrigins__0
+        sync: false
+
+      # Nubefact (facturación SUNAT) — configura cuando tengas la cuenta
+      - key: Nubefact__Token
+        sync: false
+      - key: Nubefact__Ruc
+        sync: false
+      - key: Nubefact__SerieBoleta
+        value: B001
+      - key: Nubefact__SerieFactura
+        value: F001
+
+      # WhatsApp Business API — configura cuando tengas la cuenta de Meta
+      - key: WhatsApp__AccessToken
+        sync: false
+      - key: WhatsApp__PhoneNumberId
+        sync: false
+
+  # ── Frontend (Static Site) ───────────────────────────────────────────────────
+  - type: web
+    name: ventaropa-frontend
+    env: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    pullRequestPreviewsEnabled: false
+
+    # SPA routing — todas las rutas al index.html
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+    envVars:
+      # URL del API desplegado arriba — sin barra final
+      # Ejemplo: https://ventaropa-api.onrender.com
+      - key: VITE_API_URL
+        sync: false
